@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Document Maker: Inserting Objects (මායා අකුරු පෙට්ටිය)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap');
+        
+        /* 1. Theme Color RGB Variables */
+        :root {
+            /* Initial RGB for Orange theme (R:255, G:165, B:0) */
+            --theme-r: 255;
+            --theme-g: 165;
+            --theme-b: 0;
+            --theme-color-500: rgb(var(--theme-r), var(--theme-g), var(--theme-b)); 
+            --theme-color-600: rgb(204, 132, 0); /* Darker initial shade */
+        }
+        
+        /* 2. Flower Rain Background */
+        body {
+            font-family: 'Balsamiq Sans', cursive;
+            background-color: #f1f5f9;
+            background-image: none;
+            transition: background-color 0.5s;
+            overflow-x: hidden;
+        }
+        
+        .flower-rain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .flower {
+            position: absolute;
+            color: #ffb7c5; 
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+            animation: fall linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0.8;
+            }
+        }
+
+        /* Dynamic Theme Classes */
+        .theme-bg { background-color: var(--theme-color-500); }
+        .theme-text { color: var(--theme-color-500); }
+        .theme-border { border-color: var(--theme-color-500) !important; }
+        .theme-hover-bg:hover { background-color: var(--theme-color-600) !important; }
+        .theme-ring { box-shadow: 0 0 0 4px var(--theme-color-500); } 
+        
+        /* Core Worksheet Styles */
+        .content-editor {
+            min-height: 400px;
+            border: 4px solid var(--theme-color-500);
+            padding: 1.5rem;
+            margin-top: 1rem;
+            border-radius: 1.5rem;
+            background-color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            outline: none;
+        }
+        .sinhala-text {
+            font-family: 'Noto Sans Sinhala', sans-serif, 'Balsamiq Sans'; 
+        }
+        .hidden-item { display: none; }
+        .feedback-correct {
+            @apply bg-green-200 border-green-500 text-green-900 border-2;
+        }
+        .feedback-incorrect {
+            @apply bg-red-200 border-red-500 text-red-900 border-2;
+        }
+        .quiz-option {
+            @apply px-4 py-2 border rounded-lg text-gray-800 bg-gray-100 hover:bg-gray-200 transition duration-150 cursor-pointer text-center;
+        }
+        .quiz-option.selected {
+            @apply ring-4 ring-yellow-500 bg-yellow-100;
+        }
+        .drag-match-correct {
+            @apply bg-green-100 border-green-500 text-green-800 border-2 font-bold !important;
+        }
+        .draggable-item {
+            @apply p-3 bg-blue-300 text-white font-bold rounded-lg shadow-md cursor-grab text-center;
+        }
+        .droppable-target {
+            @apply p-3 h-16 border-4 border-dashed border-gray-400 rounded-lg text-gray-700 bg-white flex items-center justify-center text-center;
+        }
+        .droppable-target.drag-active {
+            @apply bg-yellow-200 border-yellow-600;
+        }
+        .match-card {
+            @apply p-3 text-center rounded-lg shadow-md font-bold cursor-pointer transition duration-200 transform hover:scale-105;
+        }
+        .match-card.selected {
+            @apply ring-4 ring-purple-600 bg-purple-200;
+        }
+        .match-card.matched {
+            @apply bg-gray-400 cursor-default shadow-none;
+        }
+
+
+        /* Vertical Slider Styles (RGB) */
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 20px;
+            height: 80px;
+            position: relative;
+        }
+        .vertical-slider {
+            -webkit-appearance: none;
+            writing-mode: bt-lr;
+            width: 80px;
+            height: 20px;
+            transform: rotate(270deg) translate(-30px, -30px);
+            cursor: pointer;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            margin-top: -10px;
+            margin-left: -40px;
+            z-index: 10;
+        }
+        .slider-label {
+            position: absolute;
+            bottom: -20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        /* Custom tracks for RGB */
+        #red-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, black, red); }
+        #green-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, black, green); }
+        #blue-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, black, blue); }
+        .vertical-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            border: 2px solid white;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: var(--theme-color-500);
+            cursor: pointer;
+            margin-top: -4px;
+        }
+
+        /* Glow Effect on Hover Questions */
+        .quiz-q-container:hover {
+            box-shadow: 0 0 15px rgba(var(--theme-r), var(--theme-g), var(--theme-b), 0.7);
+            transform: scale(1.01);
+            transition: all 0.3s ease-in-out;
+            border-color: var(--theme-color-500) !important;
+        }
+
+        /* Ambient Pet Emojis */
+        .ambient-item {
+            position: fixed;
+            transition: all 3s ease-in-out;
+            font-size: 2rem;
+            text-shadow: 0 0 5px rgba(0,0,0,0.1);
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="flower-rain"></div>
+
+    <div id="ambient-effects">
+        <div class="ambient-item" style="top: 5%; left: 10%;"></div>
+        <div class="ambient-item" style="top: 15%; right: 5%;"></div>
+        <div class="ambient-item" style="top: 25%; left: 45%;"></div>
+        <div class="ambient-item" style="top: 40%; right: 10%;"></div>
+        <div class="ambient-item" style="top: 55%; left: 2%;"></div>
+        <div class="ambient-item" style="top: 65%; right: 30%;"></div>
+        <div class="ambient-item" style="top: 75%; left: 15%;"></div>
+        <div class="ambient-item" style="bottom: 5%; right: 50%;"></div>
+    </div>
+
+
+    <div class="max-w-6xl mx-auto p-4 md:p-8 relative z-10">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-pink-600 rounded-3xl p-5 bg-yellow-100 shadow-xl border-4 border-yellow-500">
+                ⭐ Magic Document Maker: Inserting Objects! ⭐
+            </h1>
+            <p class="mt-4 text-xl text-indigo-700 font-semibold sinhala-text">
+                මායා අකුරු පෙට්ටිය: රූප ඇතුල් කිරීම! 🎨
+            </p>
+        </header>
+
+        <div class="flex justify-between items-center mb-6 p-4 bg-white rounded-xl shadow-lg border-b-4 theme-border" style="border-top: none;">
+             <div class="flex items-start space-x-6">
+                <span class="text-lg font-bold theme-text mt-2">🎨 Theme Color (RGB):</span>
+                
+                <div id="theme-sliders" class="flex space-x-8 h-24 items-center">
+                    <div class="slider-container">
+                        <div class="slider-wrapper">
+                            <input type="range" id="red-slider" class="vertical-slider" min="0" max="255" value="255" oninput="updateThemeSliders()">
+                        </div>
+                        <span class="slider-label theme-text">Red (R)</span>
+                    </div>
+
+                    <div class="slider-container">
+                        <div class="slider-wrapper">
+                            <input type="range" id="green-slider" class="vertical-slider" min="0" max="255" value="165" oninput="updateThemeSliders()">
+                        </div>
+                        <span class="slider-label theme-text">Green (G)</span>
+                    </div>
+
+                    <div class="slider-container">
+                        <div class="slider-wrapper">
+                            <input type="range" id="blue-slider" class="vertical-slider" min="0" max="255" value="0" oninput="updateThemeSliders()">
+                        </div>
+                        <span class="slider-label theme-text">Blue (B)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="lang-toggle-btn" class="px-6 py-3 theme-bg text-white text-lg rounded-xl shadow-lg theme-hover-bg transition duration-150 transform hover:scale-105">
+                Switch to Sinhala 🔄
+            </button>
+        </div>
+
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8 border-t-8 border-blue-500">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4 flex items-center">
+                📝 Lesson 3: Let's Make Our Documents Colorful!
+                <span class="sinhala-text ml-3 text-2xl">(3 පාඩම: ලේඛන විචිත්‍රවත් කරමු!)</span>
+            </h2>
+            
+            <div id="english-instructions">
+                <p class="mb-4 text-lg">Mudu knows the school magazine wants articles! He meets his friend Lasanda.</p>
+                <div class="bg-yellow-50 p-4 rounded-md border-2 border-yellow-300 mb-4 flex space-x-4">
+                    <div class="flex-1">
+                        <p class="font-bold text-lg text-red-600">Mudu says:</p>
+                        <p>“Lasanda, I'm thinking of writing an article for the school magazine. I'm going to write 'My Dream World' and make the text look really pretty!”</p>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-bold text-lg text-blue-600">Lasanda asks:</p>
+                        <p>“Mudu, what are you writing about? That's great! I need to write an article too. I will write about my Dream World as well!”</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sinhala-instructions" class="hidden-item sinhala-text">
+                <p class="mb-4 text-lg">
+                    පාසල් සඟරාවට ලිපි ඉදිරිපත් කරන ලෙස සිසුන්ට දන්වා ඇත. මෙය දැනගත් ෆුදූ තම මිතුරා වන ලසඳ හමු විය. 
+                </p>
+                <div class="bg-yellow-50 p-4 rounded-md border-2 border-yellow-300 mb-4 flex space-x-4">
+                    <div class="flex-1">
+                        <p class="font-bold text-lg text-red-600">ෆුදූ (Mudu) (:</p>
+                        <p>
+                            "ලසඳ, මම මේ අවුරුද්දේ පාසල් සඟරාවට ලිපියක් දෙන්න හිතාගෙන ඉන්නේ. මම ලියන්නේ 'My Dream World' ගැන. ලිපිය ලස්සනට හදාගන්න පුළුවන්නේ."
+                        </p>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-bold text-lg text-blue-600">ලසඳ (Lasanda) asks:</p>
+                        <p>
+                            "ෆුදූ, ඔයා මොනවා ගැනද ලියන්නේ? ඒක හොඳයි. මටත් 'My Dream World' ගැන ලිපියක් ලියන්න ඕනේ."
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 class="font-extrabold text-2xl text-green-600 mb-2 mt-4">Activity 3.1: Make the Dream World! (80 minutes)</h3>
+            <p class="mb-3">
+                **Task:** Copy the **'My Dream World'** story below into the color-bordered box. Then, use the **'Insert Object Guide'** to make it beautiful by adding **Pictures, Shapes, and WordArt** to match the story!
+            </p>
+            <div class="bg-green-50 p-4 rounded-md border-2 border-green-300 text-lg">
+                <h4 class="font-extrabold text-xl text-purple-700">
+                    <span id="story-title-en">My Dream World (A Magical Place) ✨</span>
+                    <span id="story-title-si" class="sinhala-text hidden-item">මගේ සිහින ලෝකය (මැජික් තැනක්) ✨</span>
+                </h4>
+                
+                <div id="story-content-en">
+                    <p>My dream world is totally magical, and you would smile as it looks theatrical. It has everything of my choice, and thus, it has no polluting noise. I jumped on every **jelly mountain** and in the huge **cream fountain**.</p>
+                    <p>I swam in the long **chocolate river**; it was the most exciting thing I could ever imagine. I played a lot with my friends around the **ice-cream pillar**, decorated with beautiful designs and trends.</p>
+                </div>
+                
+                <div id="story-content-si" class="sinhala-text hidden-item">
+                    <p>මගේ සිහින ලෝකය සම්පූර්ණයෙන්ම මැජික් ය, එය නාට්‍යමය ලෙස පෙනෙන නිසා ඔබට සිනාසෙන්නට පුළුවනි. මගේ තේරීමට අනුව එහි සියල්ලම තිබේ, එබැවින් එහි කිසිදු දූෂිත ශබ්දයක් නොමැත. මම සෑම **ජෙලි කන්දක්** මතටම පැන, විශාල **ක්‍රීම් දිය උල්පත** තුළට බැස්සෙමි.</p>
+                    <p>මම දිගු **චොකලට් ගඟේ** පිහිනුවෙමි; එය මට සිතාගත හැකි වඩාත්ම උද්යෝගිමත් දෙය විය. මම ලස්සන මෝස්තරවලින් සරසා ඇති **අයිස්ක්‍රීම් කුළුණ** වටා මගේ මිතුරන් සමඟ සෙල්ලම් කළෙමි.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8 border-t-8 theme-border">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4 flex items-center">
+                ✨ Magic Tool Box (Formatting)
+                <span class="sinhala-text ml-3 text-2xl">(මායා මෙවලම්)</span>
+            </h2>
+
+            <div class="flex flex-wrap items-center gap-3 p-4 bg-gray-100 rounded-xl border-2 border-gray-300">
+                <select id="font-size" class="quiz-option bg-yellow-400 text-gray-800 hover:bg-yellow-500" onchange="format('fontSize', this.value)">
+                    <option value="2">Tiny (පොඩි)</option>
+                    <option value="3" selected>Normal (සාමාන්‍ය)</option>
+                    <option value="4">Big (ලොකු)</option>
+                    <option value="5">Huge (හොඳට ලොකු)</option>
+                </select>
+
+                <select id="font-face" class="quiz-option bg-pink-400 text-white hover:bg-pink-500" onchange="format('fontName', this.value)">
+                    <option value="Balsamiq Sans">Fun Style</option>
+                    <option value="Arial">Clean Style</option>
+                    <option value="Noto Sans Sinhala">Sinhala (සිංහල)</option>
+                </select>
+
+                <input type="color" id="font-color" class="p-1 h-12 w-12 cursor-pointer bg-red-400 border-2 border-white rounded-full" value="#1e40af" title="Rainbow Color" oninput="format('foreColor', this.value)">
+
+                <button onclick="format('bold')" class="quiz-option bg-blue-500 text-white hover:bg-blue-600" title="Strong Letters (ඝන අකුරු)">
+                    <span class="font-extrabold">💪 Strong B</span>
+                </button>
+
+                <button onclick="format('italic')" class="quiz-option bg-purple-500 text-white hover:bg-purple-600" title="Sleepy Letters (ඇල අකුරු)">
+                    <span class="italic">😴 Sleepy I</span>
+                </button>
+
+                <button onclick="format('underline')" class="quiz-option bg-teal-500 text-white hover:bg-teal-600" title="Draw a Line (යටින් ඉර)">
+                    <span class="underline">➖ Line U</span>
+                </button>
+
+                <button onclick="alert('This editor does not support real insertion, but read the guide below to learn the steps!')" class="quiz-option bg-yellow-600 text-white hover:bg-yellow-700 ml-auto" title="Insert Tab (ඇතුල් කිරීමේ ටැබ් එක)">
+                    🏞️ Insert Helper
+                </button>
+            </div>
+
+            <div id="editor" class="content-editor" contenteditable="true" spellcheck="false">
+                <h4 style="font-size: 1.8em; font-weight: bold; color: #1e40af;">My Dream World (A Magical Place)</h4>
+                <p>My dream world is totally magical, and you would smile as it looks theatrical. It has everything of my choice, and thus, it has no polluting noise. I jumped on every **jelly mountain** and in the huge **cream fountain**.</p>
+                <p>I swam in the long **chocolate river**; it was the most exciting thing I could ever imagine. I played a lot with my friends around the **ice-cream pillar**, decorated with beautiful designs and trends.</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8 border-t-8 border-purple-500">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                🗺️ Insert Object Guide (වස්තූන් ඇතුල් කිරීමේ මාර්ගෝපදේශය)
+            </h2>
+            <p class="text-lg text-gray-600 mb-4 sinhala-text">
+                "Insert" tab එක භාවිතා කරමින් ඔබේ ලේඛනයට විවිධ දේවල් (වස්තූන්) එකතු කරන්නේ කෙසේදැයි බලමු. (Let's see how to add different things (objects) to your document using the "Insert" tab.)
+            </p>
+            
+            <div class="space-y-6">
+                <div class="p-4 bg-purple-50 rounded-lg border-2 border-purple-300">
+                    <h3 class="text-xl font-bold text-purple-700 mb-2">1. Pictures (පින්තූර) 🏞️</h3>
+                    <p class="sinhala-text">
+                        "Pictures" icon එක මත Click කරන්න. එවිට එන Box එකෙන් ඔබට අවශ්‍ය පින්තූරය තෝරා "Insert" කරන්න.
+                        <span class="font-semibold text-gray-700 block mt-2">To insert pictures, click the "Pictures" icon. Select the image you want and click "Insert."</span>
+                    </p>
+                </div>
+
+                <div class="p-4 bg-purple-50 rounded-lg border-2 border-purple-300">
+                    <h3 class="text-xl font-bold text-purple-700 mb-2">2. Shapes (හැඩතල) 🔲</h3>
+                    <p class="sinhala-text">
+                        "Shapes" icon එක මත Click කරන්න. ඔබට අවශ්‍ය හැඩය (Shape) තෝරා, මූසිකය (Mouse) භාවිතයෙන් ලේඛනය මත ඇඳින්න.
+                        <span class="font-semibold text-gray-700 block mt-2">To insert shapes, click the "Shapes" icon. Select the shape you want and drag the mouse on the document to draw it.</span>
+                    </p>
+                </div>
+
+                <div class="p-4 bg-purple-50 rounded-lg border-2 border-purple-300">
+                    <h3 class="text-xl font-bold text-purple-700 mb-2">3. Text Box (පාඨ කොටු) 💬</h3>
+                    <p class="sinhala-text">
+                        "TextBox" මත Click කරන්න. "Draw Text Box" තෝරාගෙන, ලේඛනය මත කොටුවක් (Box) අඳින්න. ඔබට අවශ්‍ය වචන කොටුව තුළ Type කරන්න. (කොටුව කරකැවීමට ඉහළ ඇති කොළ පැහැති රවුම භාවිතා කරන්න.)
+                        <span class="font-semibold text-gray-700 block mt-2">Click "TextBox." Select "Draw Text Box" and draw a box on the document. Type your words inside. (Use the green circle at the top to rotate the box.)</span>
+                    </p>
+                </div>
+
+                <div class="p-4 bg-purple-50 rounded-lg border-2 border-purple-300">
+                    <h3 class="text-xl font-bold text-purple-700 mb-2">4. WordArt (වචන රූප) 🅰️</h3>
+                    <p class="sinhala-text">
+                        "WordArt" icon එක මත Click කරන්න. ඔබට අවශ්‍ය design එක තෝරා, එන කොටුව තුළ ඔබේ වචන Type කරන්න. මෙය ලස්සන මාතෘකා (Titles) සෑදීමට හොඳයි.
+                        <span class="font-semibold text-gray-700 block mt-2">Click the "WordArt" icon. Choose a design and type your words in the box. This is great for making beautiful titles!</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <hr class="border-2 border-dashed border-gray-400 my-8">
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8 border-t-8 border-red-500">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                🎮 Fun Activities for Insert Tab!
+                <span class="sinhala-text ml-3 text-2xl">(නව පාඩමේ ක්‍රියාකාරකම්!)</span>
+            </h2>
+
+            <h3 class="text-2xl font-bold text-blue-600 mb-3 border-b-2 pb-1">1. 🧲 Object Drag and Drop Fun!</h3>
+            <p class="text-gray-600 mb-4 sinhala-text">Drag the object tool to the box that says what it is for. (මෙවලම එහි භාවිතය කියන කොටුවට අදින්න.)</p>
+            
+            <div id="object-drag-drop-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <p class="text-xl font-bold text-center theme-text">Object Tools (වස්තු මෙවලම්)</p>
+                    <div id="drag-o1" class="draggable-item" draggable="true" data-tool="picture">🏞️ Picture (පින්තූර)</div>
+                    <div id="drag-o2" class="draggable-item" draggable="true" data-tool="wordart">🅰️ WordArt (වචන රූප)</div>
+                    <div id="drag-o3" class="draggable-item" draggable="true" data-tool="shape">🔲 Shape (හැඩතල)</div>
+                    <div id="drag-o4" class="draggable-item" draggable="true" data-tool="textbox">💬 Text Box (පාඨ කොටු)</div>
+                </div>
+
+                <div class="space-y-4">
+                    <p class="text-xl font-bold text-center theme-text">What is its Purpose? (අරමුණ කුමක්ද?)</p>
+                    <div id="drop-picture" class="droppable-target" data-accept="picture" ondragover="allowDrop(event)" ondrop="dropObject(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        To insert a **real photograph** or a drawing image. (සැබෑ ඡායාරූපයක් හෝ රූපයක් එක් කිරීමට).
+                    </div>
+                    <div id="drop-shape" class="droppable-target" data-accept="shape" ondragover="allowDrop(event)" ondrop="dropObject(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        To draw a **star, arrow, or perfect circle**. (තරු, ඊතල, හෝ වෘත්ත වැනි හැඩතල ඇඳීමට).
+                    </div>
+                    <div id="drop-wordart" class="droppable-target" data-accept="wordart" ondragover="allowDrop(event)" ondrop="dropObject(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        To make your **title colorful and stylish**. (මාතෘකාව වර්ණවත් සහ මෝස්තර සහිත කිරීමට).
+                    </div>
+                    <div id="drop-textbox" class="droppable-target" data-accept="textbox" ondragover="allowDrop(event)" ondrop="dropObject(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        To add text that can be **easily moved and rotated**. (පහසුවෙන් චලනය කළ හැකි පාඨයක් එක් කිරීමට).
+                    </div>
+                </div>
+            </div>
+            <div id="drag-object-feedback" class="mt-4 p-3 text-center text-xl font-bold rounded-lg hidden-item"></div>
+            
+            <div class="flex justify-center gap-4 mt-4">
+                <button onclick="checkDragDrop('object')" class="px-6 py-3 theme-bg text-white text-lg rounded-xl shadow-lg theme-hover-bg transition duration-150 transform hover:scale-105">
+                    ✅ Check My Objects
+                </button>
+                <button onclick="resetDragDrop('object')" class="px-6 py-3 bg-gray-500 text-white text-lg rounded-xl shadow-lg hover:bg-gray-600 transition duration-150 transform hover:scale-105">
+                    🔄 Reset Objects
+                </button>
+            </div>
+
+
+            <h3 class="text-2xl font-bold text-purple-600 mb-3 mt-8 border-b-2 pb-1">2. 🃏 Matching Card Game (Formatting Review)</h3>
+            <p class="text-gray-600 mb-4 sinhala-text">Click to find the matching English and Sinhala tool names for **Formatting**. (ගැලපෙන ඉංග්‍රීසි සහ සිංහල නම සොයන්න.)</p>
+            
+            <div id="matching-container" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div id="match-1" class="match-card bg-yellow-300" data-value="bold" onclick="selectMatchCard('match-1')">Strong B (Bold)</div>
+                <div id="match-2" class="match-card bg-pink-300 sinhala-text" data-value="italic" onclick="selectMatchCard('match-2')">ඇල අකුරු (Italic)</div>
+                <div id="match-3" class="match-card bg-yellow-300" data-value="underline" onclick="selectMatchCard('match-3')">Line U (Underline)</div>
+                <div id="match-4" class="match-card bg-pink-300 sinhala-text" data-value="bold" onclick="selectMatchCard('match-4')">ඝන අකුරු (Bold)</div>
+                <div id="match-5" class="match-card bg-yellow-300" data-value="italic" onclick="selectMatchCard('match-5')">Sleepy I (Italic)</div>
+                <div id="match-6" class="match-card bg-pink-300 sinhala-text" data-value="underline" onclick="selectMatchCard('match-6')">යටින් ඉර (Underline)</div>
+            </div>
+            <div id="matching-feedback" class="mt-4 p-3 text-center text-xl font-bold rounded-lg hidden-item"></div>
+
+            <div class="flex justify-center gap-4 mt-4">
+                <button onclick="checkMatchingCard()" class="px-6 py-3 bg-purple-500 text-white text-lg rounded-xl shadow-lg hover:bg-purple-600 transition duration-150 transform hover:scale-105">
+                    🔎 Check Matches
+                </button>
+                <button onclick="resetMatchingCard()" class="px-6 py-3 bg-gray-500 text-white text-lg rounded-xl shadow-lg hover:bg-gray-600 transition duration-150 transform hover:scale-105">
+                    🔄 Reset Cards
+                </button>
+            </div>
+        </div>
+
+        <hr class="border-2 border-dashed border-gray-400 my-8">
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8 border-t-8 border-orange-500">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                🌟 Object Fun Quiz! (New Concepts)
+                <span class="sinhala-text ml-3 text-2xl">(වස්තු ඇතුල් කිරීමේ ප්‍රශ්න!)</span>
+            </h2>
+            
+            <div id="object-quiz-questions" class="space-y-6">
+                <div id="quiz-q1" class="p-4 border-2 rounded-xl border-gray-300 quiz-q-container">
+                    <p class="mb-3 text-lg font-semibold">1. Which object is best for a **colorful, fancy title**? (වර්ණවත්, ලස්සන මාතෘකාවක් සඳහා හොඳම වස්තුව කුමක්ද?)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <button class="quiz-option" data-question="q1" data-value="1" onclick="selectNewAnswer('q1', '1', this)">🏞️ Picture</button>
+                        <button class="quiz-option" data-question="q1" data-value="2" onclick="selectNewAnswer('q1', '2', this)">💬 Text Box</button>
+                        <button class="quiz-option" data-question="q1" data-value="3" onclick="selectNewAnswer('q1', '3', this)">🅰️ WordArt</button>
+                    </div>
+                    <div id="q1-feedback" class="mt-3 text-2xl font-bold hidden-item"></div>
+                </div>
+
+                <div id="quiz-q2" class="p-4 border-2 rounded-xl border-gray-300 quiz-q-container">
+                    <p class="mb-3 text-lg font-semibold">2. Which object helps you put a **photo of your family** into the document? (ඔබේ පවුලේ ඡායාරූපයක් ලේඛනයට දැමීමට උදව් කරන්නේ කුමන වස්තුවද?)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <button class="quiz-option" data-question="q2" data-value="1" onclick="selectNewAnswer('q2', '1', this)">🏞️ Picture</button>
+                        <button class="quiz-option" data-question="q2" data-value="2" onclick="selectNewAnswer('q2', '2', this)">🔲 Shape</button>
+                        <button class="quiz-option" data-question="q2" data-value="3" onclick="selectNewAnswer('q2', '3', this)">🅰️ WordArt</button>
+                    </div>
+                    <div id="q2-feedback" class="mt-3 text-2xl font-bold hidden-item"></div>
+                </div>
+
+                <div id="quiz-q3" class="p-4 border-2 rounded-xl border-gray-300 quiz-q-container">
+                    <p class="mb-3 text-lg font-semibold">3. What object helps you draw a **perfect star or arrow**? (පරිපූර්ණ තරුවක් හෝ ඊතලයක් ඇඳීමට උදව් කරන්නේ කුමන වස්තුවද?)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <button class="quiz-option" data-question="q3" data-value="1" onclick="selectNewAnswer('q3', '1', this)">💬 Text Box</button>
+                        <button class="quiz-option" data-question="q3" data-value="2" onclick="selectNewAnswer('q3', '2', this)">🔲 Shape</button>
+                        <button class="quiz-option" data-question="q3" data-value="3" onclick="selectNewAnswer('q3', '3', this)">🏞️ Picture</button>
+                    </div>
+                    <div id="q3-feedback" class="mt-3 text-2xl font-bold hidden-item"></div>
+                </div>
+
+                <div id="quiz-q4" class="p-4 border-2 rounded-xl border-gray-300 quiz-q-container">
+                    <p class="mb-3 text-lg font-semibold">4. Which object lets you write a note and then **rotate it 90 degrees**? (සටහනක් ලියා එය අංශක 90කින් කරකැවීමට ඉඩ දෙන්නේ කුමන වස්තුවද?)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <button class="quiz-option" data-question="q4" data-value="1" onclick="selectNewAnswer('q4', '1', this)">🅰️ WordArt</button>
+                        <button class="quiz-option" data-question="q4" data-value="2" onclick="selectNewAnswer('q4', '2', this)">🔲 Shape</button>
+                        <button class="quiz-option" data-question="q4" data-value="3" onclick="selectNewAnswer('q4', '3', this)">💬 Text Box</button>
+                    </div>
+                    <div id="q4-feedback" class="mt-3 text-2xl font-bold hidden-item"></div>
+                </div>
+                
+                <div id="quiz-q5" class="p-4 border-2 rounded-xl border-gray-300 quiz-q-container">
+                    <p class="mb-3 text-lg font-semibold">5. Which main tab do you click to find all these tools (Picture, Shape, WordArt)? (මෙම සියලුම මෙවලම් සොයා ගැනීමට ඔබ Click කරන ප්‍රධාන ටැබ් එක කුමක්ද?)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <button class="quiz-option" data-question="q5" data-value="1" onclick="selectNewAnswer('q5', '1', this)">Home Tab</button>
+                        <button class="quiz-option" data-question="q5" data-value="2" onclick="selectNewAnswer('q5', '2', this)">Insert Tab</button>
+                        <button class="quiz-option" data-question="q5" data-value="3" onclick="selectNewAnswer('q5', '3', this)">Format Tab</button>
+                    </div>
+                    <div id="q5-feedback" class="mt-3 text-2xl font-bold hidden-item"></div>
+                </div>
+                
+            </div>
+            
+            <div id="total-new-quiz-score" class="mt-8 text-center text-3xl font-extrabold text-gray-800">
+                Object Quiz Score: 0 / 5
+            </div>
+            
+            <div id="new-quiz-final-message" class="mt-4 text-center p-4 text-xl font-bold rounded-lg hidden-item"></div>
+
+            <div class="flex justify-center gap-4 mt-4">
+                <button onclick="checkQuiz()" class="px-6 py-3 theme-bg text-white text-lg rounded-xl shadow-lg theme-hover-bg transition duration-150 transform hover:scale-105">
+                    🏆 Check My Quiz
+                </button>
+                <button onclick="resetQuiz()" class="px-6 py-3 bg-gray-500 text-white text-lg rounded-xl shadow-lg hover:bg-gray-600 transition duration-150 transform hover:scale-105">
+                    🔄 Reset Quiz
+                </button>
+            </div>
+        </div>
+
+        <hr class="border-2 border-dashed border-gray-400 my-8">
+
+        <div class="bg-white p-6 rounded-xl shadow-lg border-t-8 border-red-500">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4 flex items-center">
+                🏆 My Star Chart (Object Insertion Skills)
+                <span class="sinhala-text ml-3 text-2xl">(මගේ තරු සටහන)</span>
+            </h2>
+            <p class="text-lg text-gray-600 mb-4">
+                <span class="sinhala-text">ඔබට සාර්ථකව කළ හැකි වූ දේ තෝරන්න. (Tick what you could do well based on the new lesson.)</span>
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-3 lg:col-span-2">
+                    <div class="flex items-start p-3 bg-red-50 rounded-lg border-2 border-red-300">
+                        <input type="checkbox" id="check1" class="mt-1 h-6 w-6 text-red-600 rounded focus:ring-red-500">
+                        <label for="check1" class="ml-3 text-lg font-medium text-gray-700 sinhala-text">
+                            1. I can insert **Shapes** (හැඩතල) (හැඩතල ඇතුල් කරන්න පුළුවන්). 🔲
+                        </label>
+                    </div>
+                    <div class="flex items-start p-3 bg-red-50 rounded-lg border-2 border-red-300">
+                        <input type="checkbox" id="check2" class="mt-1 h-6 w-6 text-red-600 rounded focus:ring-red-500">
+                        <label for="check2" class="ml-3 text-lg font-medium text-gray-700 sinhala-text">
+                            2. I can insert **Pictures** (පින්තූර) (පින්තූර ඇතුල් කරන්න පුළුවන්). 🏞️
+                        </label>
+                    </div>
+                    <div class="flex items-start p-3 bg-red-50 rounded-lg border-2 border-red-300">
+                        <input type="checkbox" id="check3" class="mt-1 h-6 w-6 text-red-600 rounded focus:ring-red-500">
+                        <label for="check3" class="ml-3 text-lg font-medium text-gray-700 sinhala-text">
+                            3. I can insert **WordArt** (වචන රූප) (WordArt ඇතුල් කරන්න පුළුවන්). 🅰️
+                        </label>
+                    </div>
+                    <div class="flex items-start p-3 bg-red-50 rounded-lg border-2 border-red-300">
+                        <input type="checkbox" id="check4" class="mt-1 h-6 w-6 text-red-600 rounded focus:ring-red-500">
+                        <label for="check4" class="ml-3 text-lg font-medium text-gray-700 sinhala-text">
+                            4. I can insert **Text Boxes** (පාඨ කොටු) (Text Box ඇතුල් කරන්න පුළුවන්). 💬
+                        </label>
+                    </div>
+                    <div class="flex items-start p-3 bg-red-50 rounded-lg border-2 border-red-300">
+                        <input type="checkbox" id="check5" class="mt-1 h-6 w-6 text-red-600 rounded focus:ring-red-500">
+                        <label for="check5" class="ml-3 text-lg font-medium text-gray-700 sinhala-text">
+                            5. I can use the **Format Tab** to change the object (වස්තුවේ පෙනුම වෙනස් කරන්න පුළුවන්). 🖼️
+                        </label>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 mt-4 p-4 bg-yellow-100 rounded-xl shadow-inner border-4 border-yellow-500 text-center">
+                    <h3 class="text-2xl font-bold text-yellow-800 mb-3">My Total Stars:</h3>
+                    <p id="score-output" class="text-5xl font-extrabold text-yellow-900">0 / 5</p>
+                    <p id="grade-comment" class="mt-2 text-lg font-semibold text-gray-700 sinhala-text">
+                        <span id="grade-sinhala">ඔබේ ප්‍රගතිය තක්සේරු කිරීමට චෙක්පත් සලකුණු කරන්න.</span><br>
+                        <span id="grade-english">Check the boxes to see your stars!</span>
+                    </p>
+                </div>
+            </div>
+            <p class="text-xs text-right mt-4 text-gray-400">Total Activity Time: About 20 minutes</p>
+        </div>
+    </div>
+
+    <script>
+        // --- Utility Functions ---
+        function format(command, value = null) {
+            document.getElementById('editor').focus();
+            if (command === 'fontSize' || command === 'fontName' || command === 'foreColor') {
+                document.execCommand(command, false, value);
+            } else {
+                document.execCommand(command, false, null);
+            }
+        }
+        
+        // --- Theme Color Logic (Vertical RGB Sliders) ---
+        const root = document.documentElement;
+        let R = 255; 
+        let G = 165; 
+        let B = 0;   
+
+        function updateThemeSliders() {
+            const redSlider = document.getElementById('red-slider');
+            const greenSlider = document.getElementById('green-slider');
+            const blueSlider = document.getElementById('blue-slider');
+
+            R = parseInt(redSlider.value);
+            G = parseInt(greenSlider.value);
+            B = parseInt(blueSlider.value);
+
+            // Calculate the theme color (500)
+            const color500 = `rgb(${R}, ${G}, ${B})`;
+            
+            // Calculate a darker shade (600) for hover effects (e.g., 80% brightness)
+            const R600 = Math.floor(R * 0.8);
+            const G600 = Math.floor(G * 0.8);
+            const B600 = Math.floor(B * 0.8);
+            const color600 = `rgb(${R600}, ${G600}, ${B600})`;
+
+            // Set CSS variables for theme and glow effect
+            root.style.setProperty('--theme-r', R);
+            root.style.setProperty('--theme-g', G);
+            root.style.setProperty('--theme-b', B);
+            root.style.setProperty('--theme-color-500', color500);
+            root.style.setProperty('--theme-color-600', color600);
+        }
+        
+        updateThemeSliders(); // Initial set
+
+        // --- Language Toggle Functionality (FIXED FOR ALL CONTENT) ---
+        const englishInstructions = document.getElementById('english-instructions');
+        const sinhalaInstructions = document.getElementById('sinhala-instructions');
+        const storyTitleEn = document.getElementById('story-title-en');
+        const storyTitleSi = document.getElementById('story-title-si');
+        const storyContentEn = document.getElementById('story-content-en');
+        const storyContentSi = document.getElementById('story-content-si');
+        const langToggleBtn = document.getElementById('lang-toggle-btn');
+        let isSinhala = false; 
+
+        function toggleLanguage() {
+            if (isSinhala) {
+                // Switch to English
+                sinhalaInstructions.classList.add('hidden-item');
+                englishInstructions.classList.remove('hidden-item');
+                storyTitleSi.classList.add('hidden-item');
+                storyTitleEn.classList.remove('hidden-item');
+                storyContentSi.classList.add('hidden-item');
+                storyContentEn.classList.remove('hidden-item');
+                langToggleBtn.textContent = 'Switch to Sinhala 🔄';
+            } else {
+                // Switch to Sinhala
+                sinhalaInstructions.classList.remove('hidden-item');
+                englishInstructions.classList.add('hidden-item');
+                storyTitleSi.classList.remove('hidden-item');
+                storyTitleEn.classList.add('hidden-item');
+                storyContentSi.classList.remove('hidden-item');
+                storyContentEn.classList.add('hidden-item');
+                langToggleBtn.textContent = 'English (ඉංග්‍රීසි) 🔄';
+            }
+            isSinhala = !isSinhala;
+        }
+
+        langToggleBtn.addEventListener('click', toggleLanguage);
+
+
+        // --- Flower Rain Logic ---
+        function createFlowerRain(count = 50) {
+            const container = document.querySelector('.flower-rain');
+            if (!container) return; 
+            const flowerIcons = ["🌸", "🌼", "🌺", "🌷", "💮", "💫"];
+            for (let i = 0; i < count; i++) {
+                const flower = document.createElement('div');
+                flower.classList.add('flower');
+                flower.textContent = flowerIcons[Math.floor(Math.random() * flowerIcons.length)];
+                flower.style.left = `${Math.random() * 100}vw`;
+                flower.style.animationDuration = `${Math.random() * 8 + 4}s`; 
+                flower.style.animationDelay = `-${Math.random() * 10}s`;
+                flower.style.fontSize = `${Math.random() * 0.8 + 1}rem`;
+                container.appendChild(flower);
+            }
+        }
+        createFlowerRain(50); 
+
+
+        // --- Pet Animal Ambient Effects Logic ---
+        const ambientItems = document.querySelectorAll('.ambient-item'); 
+        const petIcons = ["🐕", "🐈", "🐇", "🦜", "🐠", "🐢", "🐝", "🦋", "🐿️", "🦢"];
+        
+        function animateAmbientItems() {
+            ambientItems.forEach(item => {
+                const randomIcon = petIcons[Math.floor(Math.random() * petIcons.length)];
+                item.textContent = randomIcon;
+                
+                const shouldShow = Math.random() > 0.4; 
+                
+                const randomX = Math.random() * 80 + 10; 
+                const randomY = Math.random() * 80 + 10; 
+                
+                item.style.left = `${randomX}vw`;
+                item.style.top = `${randomY}vh`;
+                
+                item.style.opacity = shouldShow ? 1 : 0;
+
+                if (shouldShow) {
+                    const randomScale = 1.0 + Math.random() * 0.5;
+                    item.style.transform = `translate(${Math.random() * 20 - 10}px, ${Math.random() * 20 - 10}px) scale(${randomScale})`;
+                } else {
+                    item.style.transform = `scale(0.5) translate(0, 50px)`;
+                }
+            });
+        }
+        
+        setInterval(animateAmbientItems, 3000); 
+        animateAmbientItems(); 
+
+        // --- Drag and Drop Logic (RESTORED) ---
+        const objectDraggables = document.querySelectorAll('#object-drag-drop-container .draggable-item');
+        
+        objectDraggables.forEach(item => {
+            item.addEventListener('dragstart', (ev) => ev.dataTransfer.setData("text", ev.target.id));
+        });
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function dragEnter(ev) {
+            const dropzone = ev.target.closest('.droppable-target');
+            if (dropzone) {
+                dropzone.classList.add('drag-active');
+            }
+        }
+
+        function dragLeave(ev) {
+            const dropzone = ev.target.closest('.droppable-target');
+            if (dropzone) {
+                dropzone.classList.remove('drag-active');
+            }
+        }
+
+        function dropObject(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            const draggableElement = document.getElementById(data);
+            const dropzone = ev.target.closest('.droppable-target');
+            
+            document.querySelectorAll('.droppable-target').forEach(target => target.classList.remove('drag-active'));
+
+            if (!dropzone) return;
+
+            const correctTool = dropzone.getAttribute('data-accept');
+            const droppedTool = draggableElement.getAttribute('data-tool');
+
+            if (correctTool === droppedTool) {
+                dropzone.classList.remove('droppable-target', 'border-dashed', 'border-gray-400', 'bg-white', 'text-gray-700');
+                dropzone.classList.add('drag-match-correct');
+                dropzone.innerHTML = `✅ **Correct!** (${draggableElement.textContent})`;
+                draggableElement.style.display = 'none';
+                dropzone.setAttribute('data-matched', 'true');
+            } else {
+                dropzone.classList.add('feedback-incorrect');
+                setTimeout(() => {
+                    dropzone.classList.remove('feedback-incorrect');
+                }, 500);
+            }
+            checkDragDrop('object', false);
+        }
+
+        function checkDragDrop(type, showFeedback = true) {
+            const containerId = 'object-drag-drop-container';
+            const feedbackElementId = 'drag-object-feedback';
+            const totalTargets = document.querySelectorAll(`#${containerId} [data-accept]`).length;
+            const matchedTargets = document.querySelectorAll(`#${containerId} [data-matched="true"]`).length;
+            const feedback = document.getElementById(feedbackElementId);
+
+            feedback.classList.remove('hidden-item', 'feedback-incorrect', 'feedback-correct');
+
+            if (matchedTargets === totalTargets) {
+                feedback.classList.add('feedback-correct');
+                feedback.innerHTML = '🎉 **All Correct! You are an Object Master!** (සියල්ල නිවැරදියි!)';
+            } else if (showFeedback) {
+                feedback.classList.add('feedback-incorrect');
+                feedback.innerHTML = `Keep trying! You have ${matchedTargets} out of ${totalTargets} correct. (තව උත්සාහ කරන්න!)`;
+            } else {
+                feedback.classList.add('hidden-item');
+            }
+            if (matchedTargets !== totalTargets) feedback.classList.remove('hidden-item');
+        }
+
+        function resetDragDrop(type) {
+            const containerId = 'object-drag-drop-container';
+            const feedbackElementId = 'drag-object-feedback';
+
+            document.querySelectorAll(`#${containerId} .draggable-item`).forEach(item => {
+                item.style.display = 'block';
+            });
+            document.querySelectorAll(`#${containerId} [data-accept]`).forEach(target => {
+                target.classList.remove('drag-match-correct', 'feedback-incorrect', 'drag-active');
+                target.classList.add('droppable-target', 'border-dashed', 'border-gray-400', 'bg-white', 'text-gray-700');
+                target.removeAttribute('data-matched');
+
+                const accept = target.getAttribute('data-accept');
+                if (accept === 'picture') {
+                    target.innerHTML = 'To insert a **real photograph** or a drawing image. (සැබෑ ඡායාරූපයක් හෝ රූපයක් එක් කිරීමට).';
+                } else if (accept === 'shape') {
+                    target.innerHTML = 'To draw a **star, arrow, or perfect circle**. (තරු, ඊතල, හෝ වෘත්ත වැනි හැඩතල ඇඳීමට).';
+                } else if (accept === 'wordart') {
+                    target.innerHTML = 'To make your **title colorful and stylish**. (මාතෘකාව වර්ණවත් සහ මෝස්තර සහිත කිරීමට).';
+                } else if (accept === 'textbox') {
+                    target.innerHTML = 'To add text that can be **easily moved and rotated**. (පහසුවෙන් චලනය කළ හැකි පාඨයක් එක් කිරීමට).';
+                }
+            });
+            document.getElementById(feedbackElementId).classList.add('hidden-item');
+        }
+        
+        // --- Matching Card Logic (RESTORED) ---
+        let selectedCards = [];
+        let matchesFound = 0;
+        const totalMatches = 3;
+
+        function selectMatchCard(cardId) {
+            const card = document.getElementById(cardId);
+            if (card.classList.contains('matched')) return;
+
+             if (card.classList.contains('selected')) {
+                card.classList.remove('selected');
+                selectedCards = selectedCards.filter(id => id !== cardId);
+            } else if (selectedCards.length < 2) {
+                card.classList.add('selected');
+                selectedCards.push(cardId);
+                
+                if (selectedCards.length === 2) {
+                    checkMatch();
+                }
+            }
+        }
+        
+        function checkMatch() {
+            const card1 = document.getElementById(selectedCards[0]);
+            const card2 = document.getElementById(selectedCards[1]);
+            const feedback = document.getElementById('matching-feedback');
+
+            const value1 = card1.getAttribute('data-value');
+            const value2 = card2.getAttribute('data-value');
+
+            feedback.classList.remove('hidden-item', 'feedback-incorrect', 'feedback-correct');
+
+            if (value1 === value2 && card1 !== card2) {
+                matchesFound++;
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                card1.classList.remove('selected');
+                card2.classList.remove('selected');
+                selectedCards = [];
+
+                if (matchesFound === totalMatches) {
+                    feedback.classList.add('feedback-correct');
+                    feedback.innerHTML = '✨ **You Found All The Matches!** (සියලුම ගැලපීම් හමුවුණා!)';
+                } else {
+                    feedback.innerHTML = '🎉 **Match Found!** Find the rest! (ගැලපීම හමුවුණා!)';
+                }
+
+            } else {
+                feedback.classList.add('feedback-incorrect');
+                feedback.innerHTML = '❌ **No Match!** Try again! (ගැලපෙන්නේ නෑ! ආයෙත් බලන්න!)';
+                
+                setTimeout(() => {
+                    card1.classList.remove('selected');
+                    card2.classList.remove('selected');
+                    selectedCards = [];
+                    feedback.classList.add('hidden-item');
+                }, 800);
+            }
+        }
+
+        function checkMatchingCard() {
+             const feedback = document.getElementById('matching-feedback');
+             feedback.classList.remove('hidden-item', 'feedback-incorrect', 'feedback-correct');
+             if (matchesFound === totalMatches) {
+                feedback.classList.add('feedback-correct');
+                feedback.innerHTML = '🎉 **All Matches Found!**';
+             } else {
+                feedback.classList.add('feedback-incorrect');
+                feedback.innerHTML = `Keep looking! You found ${matchesFound} out of ${totalMatches} matches.`;
+             }
+        }
+
+        function resetMatchingCard() {
+            matchesFound = 0;
+            selectedCards = [];
+            document.querySelectorAll('#matching-container .match-card').forEach(card => {
+                card.classList.remove('matched', 'selected', 'bg-gray-400');
+                if (card.id === 'match-1' || card.id === 'match-3' || card.id === 'match-5') card.classList.add('bg-yellow-300');
+                if (card.id === 'match-2' || card.id === 'match-4' || card.id === 'match-6') card.classList.add('bg-pink-300');
+            });
+             document.getElementById('matching-feedback').classList.add('hidden-item');
+        }
+
+        // --- Object Quiz Logic (RESTORED) ---
+        const newCorrectAnswers = {
+            'q1': '3', 
+            'q2': '1',
+            'q3': '2', 
+            'q4': '3', 
+            'q5': '2' 
+        };
+        let quizAnswers = {};
+
+        function selectNewAnswer(questionId, selectedValue, button) {
+             const questionDiv = document.getElementById(`quiz-${questionId}`);
+             const feedbackElement = document.getElementById(questionId + '-feedback');
+             const allButtons = questionDiv.querySelectorAll('.quiz-option');
+
+             allButtons.forEach(btn => btn.classList.remove('selected', 'theme-ring', 'feedback-correct', 'feedback-incorrect'));
+
+             button.classList.add('selected', 'theme-ring');
+             quizAnswers[questionId] = selectedValue;
+             
+             feedbackElement.classList.add('hidden-item');
+        }
+
+        function checkQuiz() {
+            const correctMap = newCorrectAnswers; 
+            const totalScoreElement = document.getElementById('total-new-quiz-score');
+            const finalMessageElement = document.getElementById('new-quiz-final-message');
+            let currentScore = 0;
+
+            for(let q in correctMap) {
+                const feedbackElement = document.getElementById(q + '-feedback');
+                const isCorrect = quizAnswers[q] === correctMap[q];
+                const questionDiv = document.getElementById(`quiz-${q}`);
+
+                feedbackElement.classList.remove('hidden-item', 'feedback-incorrect', 'feedback-correct');
+                
+                questionDiv.querySelectorAll('.quiz-option').forEach(btn => btn.classList.remove('feedback-correct', 'feedback-incorrect'));
+                
+                if (isCorrect) {
+                    currentScore++;
+                    feedbackElement.classList.remove('feedback-incorrect');
+                    feedbackElement.classList.add('feedback-correct');
+                    feedbackElement.innerHTML = '✅ **Super Correct!** (හරි! තරු ලැබුණා!)';
+                    questionDiv.querySelector(`[data-value="${quizAnswers[q]}"]`).classList.add('feedback-correct');
+                } else {
+                    feedbackElement.classList.remove('feedback-correct');
+                    feedbackElement.classList.add('feedback-incorrect');
+                    feedbackElement.innerHTML = `❌ **Oops!** The correct answer was **Option ${correctMap[q]}**.`;
+
+                    if(quizAnswers[q]) {
+                        questionDiv.querySelector(`[data-value="${quizAnswers[q]}"]`).classList.add('feedback-incorrect');
+                    }
+                    questionDiv.querySelector(`[data-value="${correctMap[q]}"]`).classList.add('feedback-correct');
+                }
+            }
+            
+            totalScoreElement.textContent = `Object Quiz Score: ${currentScore} / 5`;
+            
+            finalMessageElement.classList.remove('hidden-item', 'feedback-correct', 'feedback-incorrect', 'bg-yellow-100', 'border-yellow-500', 'bg-red-100', 'border-red-500');
+            if (currentScore === 5) {
+                finalMessageElement.classList.add('feedback-correct');
+                finalMessageElement.innerHTML = '🎉 **You got all 5 stars in the Object Quiz! Great Job!** (ඔයාට තරු 5ම ලැබුණා! විශිෂ්ටයි!)';
+            } else if (currentScore >= 3) {
+                finalMessageElement.classList.add('bg-yellow-100', 'border-yellow-500');
+                finalMessageElement.innerHTML = 'Good job! Try again for 5 stars! (හොඳයි! තරු 5ම ගන්න බලන්න!)';
+            } else {
+                finalMessageElement.classList.add('bg-red-100', 'border-red-500');
+                finalMessageElement.innerHTML = 'Keep trying! You can do it! (තව උත්සාහ කරන්න!)';
+            }
+        }
+
+        function resetQuiz() {
+            quizAnswers = {};
+            document.querySelectorAll('#object-quiz-questions .quiz-option').forEach(btn => {
+                btn.classList.remove('selected', 'theme-ring', 'feedback-correct', 'feedback-incorrect');
+            });
+            document.querySelectorAll('#object-quiz-questions [id$="-feedback"]').forEach(fb => {
+                fb.classList.add('hidden-item');
+            });
+            document.getElementById('total-new-quiz-score').textContent = 'Object Quiz Score: 0 / 5';
+            document.getElementById('new-quiz-final-message').classList.add('hidden-item');
+        }
+
+        // --- Self-Assessment Score Calculation (RESTORED) ---
+        const checklist = [
+            { score: 5, sinhala: "සුපිරි වීරයා! (Super Hero!)", english: "Super Hero! (5 Stars)" },
+            { score: 4, sinhala: "ඉතා හොඳයි! (Very Good!)", english: "Very Good! (4 Stars)" },
+            { score: 3, sinhala: "හොඳයි! (Good!)", english: "Good! (3 Stars)" },
+            { score: 0, sinhala: "තවත් ටිකක් පුහුණු වෙමු (Let's Practice More)", english: "Needs Practice (< 3 Stars)" }
+        ];
+
+        function calculateScore() {
+            let score = 0;
+            for (let i = 1; i <= 5; i++) {
+                if (document.getElementById(`check${i}`).checked) {
+                    score++;
+                }
+            }
+            
+            document.getElementById('score-output').textContent = `${score} / 5`;
+
+            let comment = checklist.find(item => score >= item.score) || checklist[checklist.length - 1];
+            
+            document.getElementById('grade-sinhala').textContent = comment.sinhala;
+            document.getElementById('grade-english').textContent = comment.english;
+        }
+
+        // Attach event listeners to all checkboxes
+        document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', calculateScore);
+        });
+
+        // Initial score calculation
+        calculateScore();
+    </script>
+</body>
+</html>
